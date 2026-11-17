@@ -33,7 +33,8 @@ def list_tasks(status: str | None = None):
                 "id": t.id,
                 "title": t.title,
                 "description": t.description,
-                "status": t.status
+                "status": t.status,
+                "created_at": t.created_at
             })
         return res
 
@@ -59,7 +60,8 @@ def return_task(task_id: int):
             "id": task.id,
             "title": task.title,
             "description": task.description,
-            "status": task.status
+            "status": task.status,
+            "created_at": task.created_at
         }
 
 # 创建新任务
@@ -77,7 +79,8 @@ def create_task(task: TaskCreate):
             "id": new_task.id,
             "title": new_task.title,
             "description": new_task.description,
-            "status": new_task.status
+            "status": new_task.status,
+            "created_at": new_task.created_at
         }
 
 # 更新现有任务
@@ -100,7 +103,8 @@ def update_task(task_id: int, task: TaskUpdate):
             "id": db_task.id,
             "title": db_task.title,
             "description": db_task.description,
-            "status": db_task.status
+            "status": db_task.status,
+            "created_at": db_task.created_at
         }
 
 if __name__ == "__main__":
