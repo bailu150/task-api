@@ -25,15 +25,15 @@ source .venv/bin/activate
 ### 2. 运行项目
 
 ```bash
-# 方法1: 直接运行（推荐开发时使用）
+# 方法1: 通过 uv 运行（推荐，无需先激活虚拟环境）
 uv run uvicorn 01_task_api.main:app --reload
 
-# 方法2: 使用 Python 运行
-uv run python src/01_task_api/main.py
-
-# 方法3: 激活虚拟环境后运行
+# 方法2: 激活虚拟环境后运行
 uvicorn 01_task_api.main:app --reload
 ```
+
+> 不要用 `python src/01_task_api/main.py` 直接运行：`main.py` 使用相对导入（`from .database import engine`），
+> 只有作为 `01_task_api` 包的模块被 uvicorn 导入时才能正常工作。停止服务按 `Ctrl + C`。
 
 ### 3. 访问 API
 

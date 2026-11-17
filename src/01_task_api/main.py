@@ -106,7 +106,3 @@ def update_task(task_id: int, task: TaskUpdate):
             "status": db_task.status,
             "created_at": db_task.created_at
         }
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)
