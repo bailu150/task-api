@@ -26,14 +26,14 @@ source .venv/bin/activate
 
 ```bash
 # 方法1: 通过 uv 运行（推荐，无需先激活虚拟环境）
-uv run uvicorn 01_task_api.main:app --reload
+uv run uvicorn task_api.main:app --reload
 
 # 方法2: 激活虚拟环境后运行
-uvicorn 01_task_api.main:app --reload
+uvicorn task_api.main:app --reload
 ```
 
-> 不要用 `python src/01_task_api/main.py` 直接运行：`main.py` 使用相对导入（`from .database import engine`），
-> 只有作为 `01_task_api` 包的模块被 uvicorn 导入时才能正常工作。停止服务按 `Ctrl + C`。
+> 不要用 `python src/task_api/main.py` 直接运行：`main.py` 使用相对导入（`from .database import engine`），
+> 只有作为 `task_api` 包的模块被 uvicorn 导入时才能正常工作。停止服务按 `Ctrl + C`。
 
 ### 3. 访问 API
 
@@ -47,7 +47,7 @@ uvicorn 01_task_api.main:app --reload
 ```
 01-task-api/
 ├── src/
-│   └── 01_task_api/
+│   └── task_api/
 │       ├── __init__.py
 │       └── main.py          # FastAPI 应用入口
 ├── tests/                   # 测试文件

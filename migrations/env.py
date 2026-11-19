@@ -23,9 +23,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # 告诉 Alembic 我们的模型在哪里，才能自动生成迁移脚本
-import importlib
-_models = importlib.import_module("01_task_api.models")
-target_metadata = _models.Base.metadata
+from task_api.models import Base
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

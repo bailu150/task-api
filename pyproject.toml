@@ -1,5 +1,5 @@
 [project]
-name = "01-task-api"
+name = "task-api"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-01-task-api = "01_task_api:main"
+task-api = "task_api:main"
 
 [build-system]
 requires = ["uv_build>=0.12.21,<0.13.0"]

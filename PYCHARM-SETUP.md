@@ -97,7 +97,7 @@ uv add --dev pytest pytest-asyncio httpx ruff
 ├── .venv/              # 虚拟环境（自动生成，不要提交）
 ├── .git/               # Git 仓库
 ├── src/
-│   └── 01_task_api/    # 你的代码放这里（uv 自动生成）
+│   └── task_api/    # 你的代码放这里（uv 自动生成）
 │       ├── __init__.py
 │       └── main.py     # 我们会把代码写在这里
 ├── tests/              # 测试文件（需要手动创建）
@@ -154,7 +154,7 @@ PyCharm 应该自动检测到 Git 仓库。验证方法：
 
 ### 创建第一个文件测试
 
-1. 打开 `src/01_task_api/main.py`
+1. 打开 `src/task_api/main.py`
 2. 删除默认代码，写入：
 
 ```python
