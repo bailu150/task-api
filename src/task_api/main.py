@@ -1,8 +1,8 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from .database import engine
+from .database import get_session
 from .models import Task
 
 app = FastAPI(title="Task Management API", version="0.1.0")
@@ -20,49 +20,46 @@ def health_check():
 
 # 查询特定状态的全部任务
 @app.get("/tasks")
-def list_tasks(status: str | None = None):
-    with Session(engine) as session:
-        if status:
-            task_objs = session.scalars(select(Task).where(Task.status == status)).all()
-        else:
-            task_objs = session.scalars(select(Task)).all()
-        # 将Task对象转化为字典
-        res = []
-        for t in task_objs:
-            res.append({
-                "id": t.id,
-                "title": t.title,
-                "description": t.description,
-                "status": t.status,
-                "created_at": t.created_at
-            })
-        return res
+def list_tasks(status: str | None = None, session: Session = Depends(get_session)):
+    if status:
+        task_objs = session.scalars(select(Task).where(Task.status == status)).all()
+    else:
+        task_objs = session.scalars(select(Task)).all()
+    # 将Task对象转化为字典
+    res = []
+    for t in task_objs:
+        res.append({
+            "id": t.id,
+            "title": t.title,
+            "description": t.description,
+            "status": t.status,
+            "created_at": t.created_at
+        })
+    return res
 
 # 删除一个现有任务
 @app.delete("/tasks/{task_id}")
-def delete_task(task_id: int):
-    with Session(engine) as session:
-        db_task = session.get(Task, task_id)
-        if db_task is None:
-            raise HTTPException(status_code=404, detail="Task not found")
-        session.delete(db_task)
-        session.commit()
-        return {"message": "删除成功"}
+def delete_task(task_id: int, session: Session = Depends(get_session)):
+    db_task = session.get(Task, task_id)
+    if db_task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    session.delete(db_task)
+    session.commit()
+    return {"message": "删除成功"}
 
 # 通过id查找任务
 @app.get("/tasks/{task_id}")
-def return_task(task_id: int):
-    with Session(engine) as session:
-        task = session.get(Task, task_id)
-        if task is None:
-            raise HTTPException(status_code=404, detail="Task not found")
-        return {
-            "id": task.id,
-            "title": task.title,
-            "description": task.description,
-            "status": task.status,
-            "created_at": task.created_at
-        }
+def return_task(task_id: int, session: Session = Depends(get_session)):
+    task = session.get(Task, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return {
+        "id": task.id,
+        "title": task.title,
+        "description": task.description,
+        "status": task.status,
+        "created_at": task.created_at
+    }
 
 # 创建新任务
 class TaskCreate(BaseModel):
@@ -70,18 +67,17 @@ class TaskCreate(BaseModel):
     description: str | None = None
 
 @app.post("/tasks", status_code=201)
-def create_task(task: TaskCreate):
-    with Session(engine) as session:
-        new_task = Task(title=task.title, description=task.description)
-        session.add(new_task)
-        session.commit()
-        return {
-            "id": new_task.id,
-            "title": new_task.title,
-            "description": new_task.description,
-            "status": new_task.status,
-            "created_at": new_task.created_at
-        }
+def create_task(task: TaskCreate, session: Session = Depends(get_session)):
+    new_task = Task(title=task.title, description=task.description)
+    session.add(new_task)
+    session.commit()
+    return {
+        "id": new_task.id,
+        "title": new_task.title,
+        "description": new_task.description,
+        "status": new_task.status,
+        "created_at": new_task.created_at
+    }
 
 # 更新现有任务
 class TaskUpdate(BaseModel):
@@ -90,19 +86,18 @@ class TaskUpdate(BaseModel):
     status: str
 
 @app.put("/tasks/{task_id}")
-def update_task(task_id: int, task: TaskUpdate):
-    with Session(engine) as session:
-        db_task = session.get(Task, task_id)
-        if db_task is None:
-            raise HTTPException(status_code=404, detail="Task not found")
-        db_task.title = task.title
-        db_task.description = task.description
-        db_task.status = task.status
-        session.commit()
-        return {
-            "id": db_task.id,
-            "title": db_task.title,
-            "description": db_task.description,
-            "status": db_task.status,
-            "created_at": db_task.created_at
-        }
+def update_task(task_id: int, task: TaskUpdate, session: Session = Depends(get_session)):
+    db_task = session.get(Task, task_id)
+    if db_task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    db_task.title = task.title
+    db_task.description = task.description
+    db_task.status = task.status
+    session.commit()
+    return {
+        "id": db_task.id,
+        "title": db_task.title,
+        "description": db_task.description,
+        "status": db_task.status,
+        "created_at": db_task.created_at
+    }
