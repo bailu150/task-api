@@ -3,7 +3,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from .database import get_session
-from .models import Task
+from .models import Task, User
+from .security import hash_password
+from sqlalchemy.exc import IntegrityError
 
 app = FastAPI(title="Task Management API", version="0.1.0")
 
@@ -100,4 +102,24 @@ def update_task(task_id: int, task: TaskUpdate, session: Session = Depends(get_s
         "description": db_task.description,
         "status": db_task.status,
         "created_at": db_task.created_at
+    }
+
+# 注册用户
+class UserCreate(BaseModel):
+    username: str
+    password: str
+
+@app.post("/users", status_code=201)
+def create_user(user: UserCreate, session: Session = Depends(get_session)):
+    new_user = User(username=user.username, hashed_password=hash_password(user.password))
+    session.add(new_user)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(status_code=409, detail="User already exists")
+    return {
+        "id": new_user.id,
+        "username": new_user.username,
+        "created_at": new_user.created_at
     }
