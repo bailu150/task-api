@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from .database import get_session
 from .models import Task, User
-from .security import hash_password
+from .security import hash_password, verify_password, create_access_token
 from sqlalchemy.exc import IntegrityError
 
 app = FastAPI(title="Task Management API", version="0.1.0")
@@ -123,3 +123,17 @@ def create_user(user: UserCreate, session: Session = Depends(get_session)):
         "username": new_user.username,
         "created_at": new_user.created_at
     }
+
+# 用户登录
+class UserLogin(BaseModel):
+    username: str
+    password: str
+
+@app.post("/login")
+def login_user(login_data: UserLogin, session: Session = Depends(get_session)):
+    user = session.scalars(select(User).where(User.username == login_data.username)).first()
+    # 用户不存在或密码不匹配时，都返回401
+    if user is None or not verify_password(login_data.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    token = create_access_token(user.id)
+    return {"access_token": token, "token_type": "bearer"}

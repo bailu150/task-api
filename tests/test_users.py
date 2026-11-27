@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 from task_api.main import app
+from task_api.security import decode_access_token
 
 client = TestClient(app)
 
@@ -22,3 +23,27 @@ def test_username_already_exists():
 def test_missing_password():
     response = client.post("/users", json={"username": "test"})
     assert response.status_code == 422, "创建用户名时缺少密码返回状态码错误"
+
+# 测试用户登录
+def test_user_login():
+    response_create = client.post("/users", json={"username": "test", "password": "123456"})
+    assert response_create.status_code == 201, "用户登录测试中创建用户时返回状态码错误"
+    response = client.post("/login", json={"username": "test", "password": "123456"})
+    assert response.status_code == 200, "用户登录时状态码错误"
+    assert response.json()["token_type"] == "bearer", "用户登录时返回值的 token_type 错误"
+    response_id = decode_access_token(response.json()["access_token"])
+    assert response_id == response_create.json()["id"], "用户登录时 解析Token返回id 与 注册时id 不一致"
+
+# 测试用户登录时密码错误
+def test_user_password_error():
+    response_create = client.post("/users", json={"username": "test", "password": "123456"})
+    assert response_create.status_code == 201, "错误密码登录测试中创建用户时返回状态码错误"
+    response = client.post("/login", json={"username": "test", "password": "345678"})
+    assert response.status_code == 401, "错误密码登录测试中返回状态码错误"
+
+# 测试用户登录时用户名不存在
+def test_username_not_exists():
+    response_create = client.post("/users", json={"username": "test", "password": "123456"})
+    assert response_create.status_code == 201, "用户名不存在登录测试中创建用户时返回状态码错误"
+    response = client.post("/login", json={"username": "not_exists", "password": "123456"})
+    assert response.status_code == 401, "用户名不存在登录测试中返回状态码错误"
