@@ -162,3 +162,35 @@ def test_not_allowed_headers(created_task):
     assert response.status_code == 403, "跨用户测试中 POST 时状态码错误"
     response = client.delete(f"/tasks/{task_id}", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 403, "跨用户测试中 DELETE 时状态码错误"
+
+# 测试分页正常
+def test_pagination(auth_headers, created_task):
+    test_task_data2 = {
+        "title": "测试任务2",
+        "description": "测试任务2"
+    }
+    response2 = client.post("/tasks", json=test_task_data2, headers=auth_headers)
+    assert response2.status_code == 201, "分页测试中创建第二个测试任务时状态码错误"
+    test_task_data3 = {
+        "title": "测试任务3",
+        "description": "测试任务3"
+    }
+    response3 = client.post("/tasks", json=test_task_data3, headers=auth_headers)
+    assert response3.status_code == 201, "分页测试中创建第三个测试任务时状态码错误"
+    response_page1 = client.get("/tasks?page=1&page_size=2", headers=auth_headers)
+    assert response_page1.status_code == 200, "分页测试中查询第1页时状态码错误"
+    assert len(response_page1.json()) == 2, "分页测试中查询第1页时返回任务数量错误"
+    response_page2 = client.get("/tasks?page=2&page_size=2", headers=auth_headers)
+    assert response_page2.status_code == 200, "分页测试中查询第2页时状态码错误"
+    assert len(response_page2.json()) == 1, "分页测试中查询第2页时返回任务数量错误"
+    page1_ids = [t["id"] for t in response_page1.json()]
+    page2_ids = [t["id"] for t in response_page2.json()]
+    assert page1_ids == [response3.json()["id"], response2.json()["id"]], "第1页返回顺序或内容错误"
+    assert page2_ids == [created_task["id"]], "第2页返回内容错误"
+
+# 测试非法分页参数
+def test_not_allowed_pagination(auth_headers, created_task):
+    response_page0 = client.get("/tasks?page=0", headers=auth_headers)
+    assert response_page0.status_code == 422, "非法分页测试中查询第0页时状态码错误"
+    response_page_size101 = client.get("/tasks?page_size=101", headers=auth_headers)
+    assert response_page_size101.status_code == 422, "非法分页测试中传入 page_size=101 时状态码错误"

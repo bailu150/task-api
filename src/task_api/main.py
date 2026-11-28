@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -46,6 +46,8 @@ def health_check():
 @app.get("/tasks")
 def list_tasks(
         status: str | None = None,
+        page: int = Query(default=1, ge=1),
+        page_size: int = Query(default=20, ge=1, le=100),
         session: Session = Depends(get_session),
         current_user: User = Depends(get_current_user)
 ):
@@ -55,7 +57,12 @@ def list_tasks(
     if status:
         stmt = stmt.where(Task.status == status)
 
-    task_objs = session.scalars(stmt).all()
+    offset = (page - 1) * page_size #计算跳过多少条
+    task_objs = session.scalars(
+        stmt.order_by(Task.created_at.desc(), Task.id.desc())
+        .offset(offset)
+        .limit(page_size)
+    ).all()
     # 将Task对象转化为字典
     res = []
     for t in task_objs:
