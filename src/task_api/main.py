@@ -4,10 +4,32 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from .database import get_session
 from .models import Task, User
-from .security import hash_password, verify_password, create_access_token
+from .security import hash_password, verify_password, create_access_token, decode_access_token
 from sqlalchemy.exc import IntegrityError
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 app = FastAPI(title="Task Management API", version="0.1.0")
+
+# 从请求头提取 Bearer Token 的依赖工具
+bearer_scheme = HTTPBearer(auto_error=False) # 无请求头时不让 FastAPI 自动抛错
+
+# 鉴权依赖，获取当前登录用户
+def get_current_user(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+        session: Session = Depends(get_session)
+) -> User:
+    # 没带 Token
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    # 解析并验证 Token
+    user_id = decode_access_token(credentials.credentials)
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    # 确认数据库中该用户存在
+    user = session.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user
 
 @app.get("/")
 def read_root():
@@ -22,11 +44,18 @@ def health_check():
 
 # 查询特定状态的全部任务
 @app.get("/tasks")
-def list_tasks(status: str | None = None, session: Session = Depends(get_session)):
+def list_tasks(
+        status: str | None = None,
+        session: Session = Depends(get_session),
+        current_user: User = Depends(get_current_user)
+):
+    # 构造基础查询：只查当前登录用户的任务
+    stmt = select(Task).where(Task.user_id == current_user.id)
+
     if status:
-        task_objs = session.scalars(select(Task).where(Task.status == status)).all()
-    else:
-        task_objs = session.scalars(select(Task)).all()
+        stmt = stmt.where(Task.status == status)
+
+    task_objs = session.scalars(stmt).all()
     # 将Task对象转化为字典
     res = []
     for t in task_objs:
@@ -41,20 +70,32 @@ def list_tasks(status: str | None = None, session: Session = Depends(get_session
 
 # 删除一个现有任务
 @app.delete("/tasks/{task_id}")
-def delete_task(task_id: int, session: Session = Depends(get_session)):
+def delete_task(
+        task_id: int,
+        session: Session = Depends(get_session),
+        current_user: User = Depends(get_current_user)
+):
     db_task = session.get(Task, task_id)
     if db_task is None:
         raise HTTPException(status_code=404, detail="Task not found")
+    if db_task.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed to access this task")
     session.delete(db_task)
     session.commit()
     return {"message": "删除成功"}
 
 # 通过id查找任务
 @app.get("/tasks/{task_id}")
-def return_task(task_id: int, session: Session = Depends(get_session)):
+def return_task(
+        task_id: int,
+        session: Session = Depends(get_session),
+        current_user: User = Depends(get_current_user)
+):
     task = session.get(Task, task_id)
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
+    if task.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed to access this task")
     return {
         "id": task.id,
         "title": task.title,
@@ -69,8 +110,12 @@ class TaskCreate(BaseModel):
     description: str | None = None
 
 @app.post("/tasks", status_code=201)
-def create_task(task: TaskCreate, session: Session = Depends(get_session)):
-    new_task = Task(title=task.title, description=task.description)
+def create_task(
+        task: TaskCreate,
+        session: Session = Depends(get_session),
+        current_user: User = Depends(get_current_user)
+):
+    new_task = Task(title=task.title, description=task.description, user_id=current_user.id)
     session.add(new_task)
     session.commit()
     return {
@@ -88,10 +133,17 @@ class TaskUpdate(BaseModel):
     status: str
 
 @app.put("/tasks/{task_id}")
-def update_task(task_id: int, task: TaskUpdate, session: Session = Depends(get_session)):
+def update_task(
+        task_id: int,
+        task: TaskUpdate,
+        session: Session = Depends(get_session),
+        current_user: User = Depends(get_current_user)
+):
     db_task = session.get(Task, task_id)
     if db_task is None:
         raise HTTPException(status_code=404, detail="Task not found")
+    if db_task.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed to access this task")
     db_task.title = task.title
     db_task.description = task.description
     db_task.status = task.status
@@ -137,3 +189,12 @@ def login_user(login_data: UserLogin, session: Session = Depends(get_session)):
         raise HTTPException(status_code=401, detail="Invalid username or password")
     token = create_access_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
+
+# 获取当前登录信息
+@app.get("/users/me")
+def get_me(current_user: User = Depends(get_current_user)):
+    return {
+        "id": current_user.id,
+        "username": current_user.username,
+        "created_at": current_user.created_at,
+    }

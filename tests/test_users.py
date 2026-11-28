@@ -47,3 +47,26 @@ def test_username_not_exists():
     assert response_create.status_code == 201, "用户名不存在登录测试中创建用户时返回状态码错误"
     response = client.post("/login", json={"username": "not_exists", "password": "123456"})
     assert response.status_code == 401, "用户名不存在登录测试中返回状态码错误"
+
+# 测试携带有效 Token 访问
+def test_valid_token():
+    response_create = client.post("/users", json={"username": "test", "password": "123456"})
+    assert response_create.status_code == 201, "有效 token 访问测试中创建用户时返回状态码错误"
+    response_login = client.post("/login", json={"username": "test", "password": "123456"})
+    assert response_login.status_code == 200, "有效 token 访问测试中用户登录时状态码错误"
+    token = response_login.json()["access_token"]
+    response = client.get("/users/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, "携带有效 token 访问时返回状态码错误"
+    assert response.json()["username"] == "test", "携带有效 token 访问时返回用户名错误"
+    assert response.json()["id"] == response_create.json()["id"], "携带有效 token 访问时返回 id 错误"
+    assert "hashed_password" not in response.json(), "携带有效 token 访问时返回值不该有 hashed_password"
+
+# 测试不带 Token 访问
+def test_not_authenticated():
+    response = client.get("/users/me")
+    assert response.status_code == 401, "不带 token 访问时返回状态码错误"
+
+# 测试携带无效 Token 访问
+def test_invalid_token():
+    response = client.get("/users/me", headers={"Authorization": "Bearer invalid-token"})
+    assert response.status_code == 401, "携带无效 token 访问时返回状态码错误"
