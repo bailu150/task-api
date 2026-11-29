@@ -1,21 +1,16 @@
 from logging.config import fileConfig
-import os
-from dotenv import load_dotenv
-
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
 
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
-# 读取 .env 中的数据库连接地址
-load_dotenv()
+from task_api.config import settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
-# 把 .env 里的 DATABASE_URL 注入给 Alembic
-config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL"))
+# 把统一配置里的 DATABASE_URL 注入给 Alembic
+config.set_main_option("sqlalchemy.url", settings.database_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
