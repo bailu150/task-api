@@ -1,4 +1,9 @@
-from task_api.security import hash_password, verify_password, create_access_token, decode_access_token
+from task_api.security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
 
 
 # 测试哈希结果不等于原密码

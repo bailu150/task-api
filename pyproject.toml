@@ -30,3 +30,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "ruff>=0.16.10",
 ]
+
+[tool.ruff.lint]
+# FastAPI 中在参数默认值里使用 Depends() / Query() 是常见写法，忽略 B008 提示
+ignore = ["B008"]

@@ -1,7 +1,10 @@
-from .config import settings
+from datetime import UTC, datetime, timedelta
+
 import bcrypt
 import jwt
-from datetime import datetime, timedelta, timezone
+
+from .config import settings
+
 
 # 计算密码哈希
 def hash_password(password: str) -> str:
@@ -15,7 +18,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 # 签发 Token
 def create_access_token(user_id: int, expires_minutes: int | None = None) -> str:
     minutes = expires_minutes if expires_minutes is not None else settings.access_token_expire_minutes
-    expire = datetime.now(timezone.utc) + timedelta(minutes=minutes) # 计算过期时间
+    expire = datetime.now(UTC) + timedelta(minutes=minutes) # 计算过期时间
     payload = {"sub": str(user_id), "exp": expire} # 构造载荷
     token = jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
     return token

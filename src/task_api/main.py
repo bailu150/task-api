@@ -1,12 +1,18 @@
-from fastapi import FastAPI, HTTPException, Depends, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
 from .database import get_session
 from .models import Task, User
-from .security import hash_password, verify_password, create_access_token, decode_access_token
-from sqlalchemy.exc import IntegrityError
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from .security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
 
 app = FastAPI(title="Task Management API", version="0.1.0")
 
